@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#14382e"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png"><meta name="apple-mobile-web-app-title" content="በጎች"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<title>የበግ መዝገብ</title>
+<style>
+:root{--bg:#f1f4f2;--card:#fff;--tx:#15231f;--mu:#667a73;--pr:#1d7a4c;--pr2:#e2f3ea;--bd:#dde5e1;--rd:#b3402e;--or:#b97d0a;--head:#14382e;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1815;--card:#16241f;--tx:#e8f0ec;--mu:#92a8a0;--pr:#52c98a;--pr2:#17382a;--bd:#25382f;--rd:#ef8672;--or:#f2c14e;--head:#0a1f19}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"Noto Sans Ethiopic","Nyala","Abyssinica SIL",system-ui,sans-serif;font-size:16px;padding-bottom:84px}
+header{background:var(--head);color:#f4f7f5;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 16px;font-size:19px;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:12px}.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--head);color:#fff;padding:10px 16px;border-radius:10px;z-index:99;max-width:90%;text-align:center}.stat{border-left:4px solid #f2c14e}
+main{padding:0 12px;max-width:640px;margin:auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mu{color:var(--mu);font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.stat{background:var(--pr2);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:24px;color:var(--pr)}
+nav{overflow-x:auto;position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1 0 62px;border:0;background:none;color:var(--mu);padding:10px 2px;font:inherit;font-size:13px}
+nav button.on{color:var(--pr);font-weight:700}
+nav span{display:block;font-size:20px}
+.btn{background:var(--pr);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700}
+.btn.g{background:none;color:var(--rd);padding:4px 8px;font-weight:400}
+.tag{display:inline-block;border-radius:8px;padding:2px 8px;font-size:12px;background:var(--pr2);color:var(--pr)}
+.tag.w{background:#ffe0b2;color:#bf360c}
+.tag.d{background:#ffcdd2;color:#b71c1c}
+.modal{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sheet{background:var(--card);width:100%;max-width:640px;border-radius:16px 16px 0 0;padding:16px;max-height:90vh;overflow:auto}
+label{display:block;margin:8px 0 2px;font-size:14px;color:var(--mu)}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.empty{text-align:center;color:var(--mu);padding:30px 10px}
+h3{margin:14px 0 8px;font-size:16px}
+</style>
+</head>
+<body>
+<header><span style='flex:1'>🐑 የበግ መዝገብ <small id=cs style='font-weight:400;opacity:.8'></small></span><button onclick='settings()' style='background:none;border:0;color:inherit;font-size:22px'>⚙️</button></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+var KEY="bego_mezgeb_v1",D={sheep:[],vacc:[],feed:[],weight:[],birth:[],sale:[]},tab="home";
+try{var s=localStorage.getItem(KEY);if(s)D=Object.assign(D,JSON.parse(s))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}scheduleTg()}
+var today=function(){return new Date().toISOString().slice(0,10)};
+var SH=function(){return D.sheep.filter(function(x){return x.status!="የተሸጠ"&&x.status!="የሞተ"})};
+var nm=function(id){if(id=="all")return"ሁሉም በጎች";var x=D.sheep.find(function(s){return s.id==id});return x?x.tag:"(የተሰረዘ)"};
+var T={
+sheep:{t:"በጎች",i:"🐑",add:"በግ ጨምር",f:[["tag","ቁጥር / ስም","text"],["sex","ፆታ","sel",["ሴት","ወንድ"]],["breed","ዝርያ","text"],["date","የተወለደበት / የተገዛበት ቀን","date"],["buy","የግዢ ዋጋ (ብር)","number"],["status","ሁኔታ","sel",["ጤናማ","የታመመ","የተሸጠ","የሞተ"]],["note","ማስታወሻ","text"]],
+ line:function(r){return"<b>"+r.tag+"</b> <span class=tag>"+r.status+"</span><div class=mu>"+r.sex+(r.breed?" · "+r.breed:"")+(r.date?" · "+r.date:"")+lastW(r.id)+"</div>"+(r.note?"<div class=mu>"+r.note+"</div>":"")}},
+vacc:{t:"ክትባት",i:"💉",add:"ክትባት መዝግብ",f:[["sheep","ለየትኛው በግ","sh"],["name","የክትባት / መድሃኒት ስም","text"],["date","የተሰጠበት ቀን","date"],["next","ቀጣይ የሚሰጥበት ቀን","date"],["note","ማስታወሻ","text"]],
+ line:function(r){var d=due(r);return"<b>"+r.name+"</b> → "+nm(r.sheep)+"<div class=mu>ተሰጠ: "+r.date+(r.next?" · ቀጣይ: "+r.next+" "+d:"")+"</div>"+(r.note?"<div class=mu>"+r.note+"</div>":"")}},
+feed:{t:"ምግብ",i:"🌾",add:"ምግብ መዝግብ",f:[["sheep","ለየትኛው በግ","sh"],["date","ቀን","date"],["type","የምግብ ዓይነት","text"],["kg","መጠን (ኪ.ግ)","number"],["cost","ወጪ (ብር)","number"],["note","ማስታወሻ","text"]],
+ line:function(r){return"<b>"+r.type+"</b> · "+r.kg+" ኪ.ግ"+(r.cost?" · "+r.cost+" ብር":"")+"<div class=mu>"+r.date+" · "+nm(r.sheep)+(r.note?" · "+r.note:"")+"</div>"}},
+weight:{t:"ክብደት",i:"⚖️",add:"ክብደት መዝግብ",f:[["sheep","በግ","sh1"],["date","ቀን","date"],["kg","ክብደት (ኪ.ግ)","number"]],
+ line:function(r){return"<b>"+nm(r.sheep)+"</b> · "+r.kg+" ኪ.ግ<div class=mu>"+r.date+"</div>"}},
+birth:{t:"ወሊድ",i:"🍼",add:"እርግዝና/ወሊድ መዝግብ",f:[["sheep","እናት በግ","sh1"],["type","ሁኔታ","sel",["ተጠባቂ (ጽንስ)","ወልዳለች"]],["date","ቀን (የሚጠበቀው ወይም የወለደችበት)","date"],["lambs","የግልገሎች ብዛት","number"],["note","ማስታወሻ (አባት በግ ወዘተ)","text"]],
+ line:function(r){var n=days(r.date),p=r.type[0]=="ተ";return"<b>"+nm(r.sheep)+"</b> <span class=tag>"+r.type+"</span>"+(p&&n>=0&&n<=14?" <span class='tag w'>በ"+n+" ቀን</span>":"")+(p&&n<0?" <span class='tag d'>ዘግይቷል</span>":"")+"<div class=mu>"+r.date+(r.lambs?" · "+r.lambs+" ግልገል":"")+(r.note?" · "+r.note:"")+"</div>"}},
+sale:{t:"ሽያጭ",i:"💰",add:"ሽያጭ መዝግብ",f:[["sheep","የተሸጠ በግ","sh1"],["date","ቀን","date"],["price","የሽያጭ ዋጋ (ብር)","number"],["note","ገዢ / ማስታወሻ","text"]],
+ line:function(r){var b=+((D.sheep.find(function(s){return s.id==r.sheep})||{}).buy)||0;return"<b>"+nm(r.sheep)+"</b> · "+r.price+" ብር<div class=mu>"+r.date+(b?" · ከግዢ ልዩነት: "+(r.price-b)+" ብር":"")+(r.note?" · "+r.note:"")+"</div>"}}
+};
+function lastW(id){var w=D.weight.filter(function(x){return x.sheep==id}).sort(function(a,b){return b.date<a.date?-1:1})[0];return w?" · "+w.kg+" ኪ.ግ":""}
+function days(d){return Math.round((new Date(d)-new Date(today()))/864e5)}
+function due(r){if(!r.next)return"";var n=days(r.next);return n<0?"<span class='tag d'>"+(-n)+" ቀን አልፏል</span>":n<=7?"<span class='tag w'>በ"+n+" ቀን</span>":""}
+function nav(){document.getElementById("nav").innerHTML=[["home","🏠","ዋና"]].concat(Object.keys(T).map(function(k){return[k,T[k].i,T[k].t]})).map(function(x){return"<button class='"+(tab==x[0]?"on":"")+"' onclick=\"go('"+x[0]+"')\"><span>"+x[1]+"</span>"+x[2]+"</button>"}).join("")}
+function go(t){tab=t;render()}
+function render(){nav();var h="";
+if(tab=="home"){
+ var act=SH(),m=today().slice(0,7),fm=D.feed.filter(function(x){return x.date.slice(0,7)==m}),
+ kg=fm.reduce(function(a,x){return a+(+x.kg||0)},0),cs=fm.reduce(function(a,x){return a+(+x.cost||0)},0),
+ inv=D.sheep.reduce(function(a,x){return a+(+x.buy||0)},0),
+ dv=D.vacc.filter(function(x){return x.next&&days(x.next)<=7}).sort(function(a,b){return a.next<b.next?-1:1});
+ if(!matchMedia("(display-mode: standalone)").matches&&!navigator.standalone)h+="<div class=card><div class=row><span><b>📲 App ጫን</b><div class=mu>ወደ Home Screen ጨምረው ያለ ኢንተርኔትም ይጠቀሙ</div></span><button class=btn onclick='doInstall()'>ጫን</button></div></div>";var lb=0;try{lb=+localStorage.getItem(KEY+"_bk")||0}catch(e){}if(D.sheep.length&&Date.now()-lb>6048e5)h+="<div class=card style='border-color:var(--or)'><b>⚠️ ምትኬ ጊዜው አልፏል</b><div class=mu>ባለፉት 7 ቀናት ምትኬ አላደረጉም።</div><button class=btn style='margin-top:8px' onclick='backup()'>አሁን ምትኬ አድርግ</button></div>";h+="<div class=grid><div class=stat><b>"+act.length+"</b>አሁን ያሉ በጎች</div><div class=stat><b>"+act.filter(function(x){return x.sex=="ሴት"}).length+" / "+act.filter(function(x){return x.sex=="ወንድ"}).length+"</b>ሴት / ወንድ</div><div class=stat><b>"+kg+"</b>የዚህ ወር ምግብ (ኪ.ግ)</div><div class=stat><b>"+cs+"</b>የዚህ ወር የምግብ ወጪ (ብር)</div></div>";
+ var sl=D.sale.reduce(function(a,x){return a+(+x.price||0)},0),fc=D.feed.reduce(function(a,x){return a+(+x.cost||0)},0),pf=sl-inv-fc;h+="<div class=card><div class=row><span class=mu>ግዢ</span><b>"+inv+" ብር</b></div><div class=row><span class=mu>የምግብ ወጪ</span><b>"+fc+" ብር</b></div><div class=row><span class=mu>ሽያጭ</span><b>"+sl+" ብር</b></div><div class=row><span class=mu>እስካሁን ትርፍ / ኪሳራ</span><b style='color:"+(pf<0?"var(--rd)":"var(--pr)")+"'>"+pf+" ብር</b></div></div>";
+ h+="<h3>⏰ የሚደርሱ / ያለፉ ክትባቶች</h3>"+(dv.length?dv.map(function(r){return"<div class=card>"+T.vacc.line(r)+"</div>"}).join(""):"<div class=empty>ምንም የለም ✅</div>");
+ var bd=D.birth.filter(function(x){return x.type[0]=="ተ"&&days(x.date)<=14}).sort(function(a,b){return a.date<b.date?-1:1});h+="<h3>🍼 የሚወልዱ (በ14 ቀን ውስጥ)</h3>"+(bd.length?bd.map(function(r){return"<div class=card>"+T.birth.line(r)+"</div>"}).join(""):"<div class=empty>ምንም የለም</div>");h+="<h3>ፈጣን መመዝገቢያ</h3><div class=grid>"+["sheep","vacc","feed","weight","birth","sale"].map(function(k){return"<button class=btn onclick=\"openF('"+k+"')\">"+T[k].i+" "+T[k].add+"</button>"}).join("")+"</div><button class=btn style='width:100%;background:var(--mu)' onclick='backup()'>💾 ምትኬ / መልሶ ማስገባት</button>";
+}else{
+ var c=T[tab],rows=D[tab].slice().reverse();
+ h+="<button class=btn style='width:100%;margin-bottom:10px' onclick=\"openF('"+tab+"')\">＋ "+c.add+"</button>";
+ h+=rows.length?rows.map(function(r){return"<div class=card><div class=row><div>"+c.line(r)+"</div><div style='display:flex;flex-direction:column'><button class='btn g' onclick=\"edit('"+tab+"','"+r.id+"')\" style='color:var(--pr)'>✎</button><button class='btn g' onclick=\"del('"+tab+"','"+r.id+"')\">🗑</button></div></div></div>"}).join(""):"<div class=empty>ገና ምንም አልተመዘገበም</div>";
+}
+document.getElementById("app").innerHTML=h}
+function openF(k,rec){
+ if(k!="sheep"&&!D.sheep.length){alert("መጀመሪያ በግ ይመዝግቡ");return go("sheep")}
+ var c=T[k],r=rec||{},h="<div class=modal onclick='if(event.target==this)this.remove()'><div class=sheet><h3>"+c.add+"</h3><form onsubmit='return sv(event,\""+k+"\",\""+(r.id||"")+"\")'>";
+ c.f.forEach(function(f){var v=r[f[0]]!=null?r[f[0]]:(f[2]=="date"&&f[0]!="next"?today():"");
+  h+="<label>"+f[1]+"</label>";
+  if(f[2]=="sel")h+="<select name="+f[0]+">"+f[3].map(function(o){return"<option"+(o==v?" selected":"")+">"+o+"</option>"}).join("")+"</select>";
+  else if(f[2]=="sh"||f[2]=="sh1")h+="<select name="+f[0]+">"+(f[2]=="sh"?"<option value=all"+(v=="all"?" selected":"")+">ሁሉም በጎች</option>":"")+D.sheep.filter(function(s){return SH().indexOf(s)>=0||s.id==v}).map(function(s){return"<option value='"+s.id+"'"+(s.id==v?" selected":"")+">"+s.tag+"</option>"}).join("")+"</select>";
+  else h+="<input name="+f[0]+" type="+f[2]+" value=\""+v+"\""+(f[2]=="number"?" step=any inputmode=decimal":"")+(["note","next","buy","breed","cost","lambs"].indexOf(f[0])<0?" required":"")+">"});
+ h+="<div class=row style='margin-top:14px'><button type=button class='btn g' style='color:var(--mu)' onclick='this.closest(\".modal\").remove()'>ተው</button><button class=btn>አስቀምጥ</button></div></form></div></div>";
+ document.body.insertAdjacentHTML("beforeend",h)}
+function sv(e,k,id){e.preventDefault();var o={},fd=new FormData(e.target);fd.forEach(function(v,n){o[n]=v});
+ if(id){var i=D[k].findIndex(function(x){return x.id==id});D[k][i]=Object.assign(D[k][i],o)}else{o.id=Date.now().toString(36);D[k].push(o);if(k=="sale"){var q=D.sheep.find(function(s){return s.id==o.sheep});if(q)q.status="የተሸጠ"}}
+ save();e.target.closest(".modal").remove();render();return false}
+function backup(){document.body.insertAdjacentHTML("beforeend","<div class=modal onclick='if(event.target==this)this.remove()'><div class=sheet><h3>💾 ምትኬ</h3><div class=mu>ይህን ጽሑፍ ሙሉ ኮፒ አድርገው በቴሌግራም ለራስዎ (Saved Messages) ያስቀምጡ።</div><div class=row style='margin:8px 0'><button class=btn onclick='tgSend()'>📨 ወደ ቴሌግራም ላክ</button><button class=btn style='background:var(--mu)' onclick='cp()'>📋 ኮፒ</button></div><textarea id=bk rows=6 readonly onfocus='this.select()'></textarea><h3>መልሶ ማስገባት</h3><textarea id=rs rows=4 placeholder='የተቀመጠውን ጽሑፍ እዚህ ለጥፍ'></textarea><div class=row style='margin-top:12px'><button class='btn g' style='color:var(--mu)' onclick='this.closest(\".modal\").remove()'>ዝጋ</button><button class=btn onclick='restore()'>መልስ</button></div></div></div>");document.getElementById("bk").value=JSON.stringify(D)}
+var CL=null,cT=null,EMPTY={sheep:[],vacc:[],feed:[],weight:[],birth:[],sale:[]};
+function setSt(t){var e=document.getElementById("cs");if(e)e.textContent=t}
+function cloud(){if(!CL)return;clearTimeout(cT);cT=setTimeout(function(){CL.set({json:JSON.stringify(D),at:Date.now()}).then(function(){mark();setSt("☁️ ተቀምጧል ✅")},function(){setSt("☁️ አልተቀመጠም ⚠️")})},1500)}
+async function cloudRestore(){if(!CL)return alert("ክላውድ አልተገናኘም");try{var s=await CL.get();if(!s.exists)return alert("የተቀመጠ ምትኬ የለም");var c=JSON.parse(s.data().json);if(!confirm("አሁን ያለው መረጃ በክላውድ ምትኬ ይተካል። ይቀጥል? (የተቀመጠበት: "+new Date(s.data().at).toLocaleString()+")"))return;D=Object.assign({},EMPTY,c);save();var m=document.querySelector(".modal");if(m)m.remove();render()}catch(e){alert("አልተሳካም")}}
+var cfg={token:"",chat:"",auto:true},tgT;
+try{cfg=Object.assign(cfg,JSON.parse(localStorage.getItem(KEY+"_cfg")||"{}"))}catch(e){}
+function toast(m){var t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},2600)}
+function scheduleTg(){if(!cfg.auto||!cfg.token||!cfg.chat)return;clearTimeout(tgT);tgT=setTimeout(function(){tgBackup(false)},8000)}
+async function tgBackup(manual){if(!cfg.token||!cfg.chat){if(manual)toast("መጀመሪያ ቅንብር ውስጥ Token እና Chat ID ያስገቡ");return}
+try{var fd=new FormData();fd.append("chat_id",cfg.chat);fd.append("caption","🐑 የበግ መዝገብ ምትኬ · "+SH().length+" በጎች");fd.append("document",new Blob([JSON.stringify(D)],{type:"application/json"}),"bego-backup-"+today()+".json");
+var j=await(await fetch("https://api.telegram.org/bot"+cfg.token+"/sendDocument",{method:"POST",body:fd})).json();
+if(j.ok){mark();setSt("📨 ✓");if(manual)toast("ወደ Telegram ተልኳል ✓")}else{setSt("📨 ⚠️");if(manual)toast("አልተላከም: "+(j.description||"Token/Chat ID ያረጋግጡ"))}}catch(e){setSt("📨 ⚠️");if(manual)toast("ኢንተርኔት የለም")}}
+function settings(){document.body.insertAdjacentHTML("beforeend","<div class=modal onclick='if(event.target==this)this.remove()'><div class=sheet><h3>⚙️ Telegram ምትኬ</h3><div class=mu>1) በ @BotFather /newbot ብለው ቦት ይፍጠሩ፤ Token ይቅዱ። 2) ለቦቱ /start ይላኩ። 3) Chat ID በ @userinfobot ያግኙ።</div><label>Bot Token</label><input id=tk value='"+cfg.token+"'><label>Chat ID</label><input id=ch inputmode=numeric value='"+cfg.chat+"'><label style='display:flex;gap:8px;align-items:center'><input type=checkbox id=au style='width:auto'"+(cfg.auto?" checked":"")+"> ዳታ ሲቀየር በራሱ ይላክ</label><div class=row style='margin-top:12px'><button class='btn g' style='color:var(--mu)' onclick='this.closest(\".modal\").remove()'>ዝጋ</button><button class=btn onclick='saveCfg()'>አስቀምጥ + ሞክር</button></div><h3>መልሶ ማስገባት</h3><div class=mu>ከ Telegram ያወረዱትን .json ፋይል ይምረጡ</div><input type=file accept='.json,application/json' onchange='restoreFile(this)'></div></div>")}
+function saveCfg(){cfg.token=document.getElementById("tk").value.trim();cfg.chat=document.getElementById("ch").value.trim();cfg.auto=document.getElementById("au").checked;try{localStorage.setItem(KEY+"_cfg",JSON.stringify(cfg))}catch(e){}document.querySelector(".modal").remove();tgBackup(true)}
+function restoreFile(i){var f=i.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var o=JSON.parse(r.result);if(!o.sheep)throw 0;if(!confirm("አሁን ያለው መረጃ ይተካል። ይቀጥል?"))return;D=Object.assign({},EMPTY,o);save();var m=document.querySelector(".modal");if(m)m.remove();render();toast("ተመልሷል ✓")}catch(e){toast("ፋይሉ ትክክል አይደለም")}};r.readAsText(f)}
+var dip=null;addEventListener("beforeinstallprompt",function(e){e.preventDefault();dip=e});addEventListener("appinstalled",function(){dip=null;toast("ተጭኗል ✓");render()});
+function doInstall(){if(dip){dip.prompt();dip=null;return}var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);document.body.insertAdjacentHTML("beforeend","<div class=modal onclick='if(event.target==this)this.remove()'><div class=sheet><h3>📲 ወደ Home Screen ጨምር</h3><ol style='padding-left:20px;line-height:1.9'>"+(ios?"<li>በ <b>Safari</b> ክፈት</li><li>ከታች <b>Share</b> (⬆) ተጫን</li><li><b>Add to Home Screen</b> ምረጥ</li><li><b>Add</b> ተጫን</li>":"<li>በ <b>Chrome</b> ክፈት</li><li>ከላይ በቀኝ <b>⋮</b> ተጫን</li><li><b>Install app</b> ወይም <b>Add to Home screen</b> ምረጥ</li><li><b>Install</b> ተጫን</li>")+"</ol><button class=btn style='width:100%' onclick='this.closest(\".modal\").remove()'>እሺ</button></div></div>")}
+if("serviceWorker" in navigator&&location.protocol.indexOf("http")==0)navigator.serviceWorker.register("sw.js").catch(function(){});
+function mark(){try{localStorage.setItem(KEY+"_bk",Date.now())}catch(e){}}
+function cp(){var b=document.getElementById("bk"),t=JSON.stringify(D);mark();function ok(){alert("ተቀድቷል ✅ አሁን ቴሌግራም ከፍተው Saved Messages ውስጥ ይለጥፉ")}try{navigator.clipboard.writeText(t).then(ok,function(){b.select();document.execCommand("copy");ok()})}catch(e){b.select();document.execCommand("copy");ok()}}
+function tgSend(){var t=JSON.stringify(D);if(navigator.share){navigator.share({title:"የበግ መዝገብ ምትኬ",text:t}).then(mark,function(e){if(e&&e.name!="AbortError")cp()})}else cp()}
+function restore(){try{var o=JSON.parse(document.getElementById("rs").value);if(!o.sheep)throw 0;if(!confirm("አሁን ያለው መረጃ ይተካል። ይቀጥል?"))return;D=Object.assign({sheep:[],vacc:[],feed:[],weight:[],birth:[],sale:[]},o);save();document.querySelector(".modal").remove();render()}catch(e){alert("ጽሑፉ ትክክል አይደለም")}}
+function edit(k,id){openF(k,D[k].find(function(x){return x.id==id}))}
+function del(k,id){if(confirm("ይሰረዝ?")){if(k=="sale"){var r=D.sale.find(function(x){return x.id==id}),q=r&&D.sheep.find(function(s){return s.id==r.sheep});if(q)q.status="ጤናማ"}D[k]=D[k].filter(function(x){return x.id!=id});save();render()}}
+render();
+</script>
+</body>
+</html>
